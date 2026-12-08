@@ -113,6 +113,7 @@ app = FastAPI(
 )
 
 default_origins = [
+    "https://reelradar-714j.onrender.com",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:4173",

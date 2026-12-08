@@ -289,8 +289,10 @@ notepad frontend\.env
 Default frontend API URL:
 
 ```env
-VITE_API_BASE_URL=http://127.0.0.1:8000
+VITE_API_BASE_URL=https://reelradar-qphp.onrender.com
 ```
+
+For local frontend development, this environment variable may instead be set to `http://127.0.0.1:8000`. If it is unset, the frontend falls back to `http://127.0.0.1:8000`.
 
 ### 6. Configure Google Sheets Securely
 
