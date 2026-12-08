@@ -105,7 +105,7 @@ The items in [Future Enhancements](#future-enhancements) are proposals only and 
 | Configuration | `python-dotenv` | Loads `.env` variables for backend configuration. |
 | Development tools | npm, TypeScript compiler, PowerShell | Frontend dependency/build tooling and Windows setup. |
 
-No backend package manifest is currently included. The installation commands below install the packages directly from the code's imports. The project also contains a standalone optional n8n webhook script, but no n8n route or frontend integration is currently part of the main application flow.
+The backend dependencies are pinned in `requirements.txt`. The project also contains a standalone optional n8n webhook script, but no n8n route or frontend integration is currently part of the main application flow.
 
 ## System Architecture
 
@@ -161,6 +161,7 @@ instagram-monitor/
 |-- test_collector.py       # Manual/live collector diagnostic script
 |-- test_database.py        # Manual SQLite cleanup script
 |-- instagram_monitor.db    # SQLite database
+|-- requirements.txt        # Pinned backend dependencies
 |-- .env.example            # Backend environment template
 |-- .env                    # Local backend secrets/configuration (do not commit)
 |-- service-account.json    # Local Google credentials (do not commit)
@@ -245,10 +246,10 @@ To reproduce on an available Python version, replace `-3.14` with the installed 
 ### 3. Install Backend Dependencies
 
 ```powershell
-python -m pip install fastapi "uvicorn[standard]" instaloader apscheduler python-dotenv httpx gspread google-auth pandas
+python -m pip install -r requirements.txt
 ```
 
-There is no `requirements.txt` in the current project; installing the exact package groups above is the direct setup method.
+This installs the pinned backend dependencies listed in `requirements.txt`.
 
 ### 4. Install Frontend Dependencies
 
@@ -645,7 +646,6 @@ curl "http://127.0.0.1:8000/integrations/google-sheets/status?check_connection=t
 
 These are proposed improvements, not implemented features:
 
-- Add a formal Python `requirements.txt` or pinned lock environment.
 - Add pytest unit/integration/API test coverage.
 - Add authentication and role-based access for the dashboard and API.
 - Create an audit-friendly migration system for SQLite schema evolution.
