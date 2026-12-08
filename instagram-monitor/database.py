@@ -1,11 +1,14 @@
 import calendar
 import re
 import sqlite3
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 DB_NAME = "instagram_monitor.db"
+APP_TIMEZONE = ZoneInfo("Asia/Kolkata")
+PUBLISHED_DATE_IST_SQL = "date(published_at, '+05:30')"
 
 RESERVED_INSTAGRAM_PATHS = {
     "reel",
@@ -573,9 +576,13 @@ def resolve_date_range(
     date_preset: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    now: Optional[datetime] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Resolve preset or custom YYYY-MM-DD dates into inclusive (start, end) date strings."""
-    today = date.today()
+    """Resolve date presets using the Asia/Kolkata calendar."""
+    current_time = now or datetime.now(APP_TIMEZONE)
+    if current_time.tzinfo is None:
+        current_time = current_time.replace(tzinfo=timezone.utc)
+    today = current_time.astimezone(APP_TIMEZONE).date()
     preset = (date_preset or "all").lower().strip()
 
     if preset in ("all", ""):
@@ -634,10 +641,10 @@ def _build_reel_where_clause(
 
     resolved_start, resolved_end = resolve_date_range(date_preset, start_date, end_date)
     if resolved_start:
-        clauses.append("published_at IS NOT NULL AND substr(published_at, 1, 10) >= ?")
+        clauses.append(f"published_at IS NOT NULL AND {PUBLISHED_DATE_IST_SQL} >= ?")
         params.append(resolved_start)
     if resolved_end:
-        clauses.append("published_at IS NOT NULL AND substr(published_at, 1, 10) <= ?")
+        clauses.append(f"published_at IS NOT NULL AND {PUBLISHED_DATE_IST_SQL} <= ?")
         params.append(resolved_end)
 
     if min_likes is not None:
@@ -799,7 +806,7 @@ def get_analytics_overview() -> Dict[str, Any]:
     reel_stats = conn.execute("""
         SELECT
             COUNT(*) AS total_reels,
-            SUM(CASE WHEN date(first_seen_at, 'localtime') = date('now', 'localtime') THEN 1 ELSE 0 END) AS reels_collected_today,
+            SUM(CASE WHEN date(first_seen_at, '+05:30') = date('now', '+05:30') THEN 1 ELSE 0 END) AS reels_collected_today,
             COALESCE(SUM(COALESCE(likes, 0)), 0) AS total_likes,
             COALESCE(SUM(COALESCE(comments, 0)), 0) AS total_comments,
             SUM(views) AS total_views,
@@ -811,24 +818,24 @@ def get_analytics_overview() -> Dict[str, Any]:
 
     reels_over_time_rows = conn.execute("""
         SELECT
-            substr(published_at, 1, 10) AS date,
+            date(published_at, '+05:30') AS date,
             COUNT(*) AS reels_count,
             COALESCE(SUM(COALESCE(likes, 0)), 0) AS likes,
             COALESCE(SUM(COALESCE(comments, 0)), 0) AS comments,
             SUM(views) AS views
         FROM reels
         WHERE published_at IS NOT NULL
-        GROUP BY substr(published_at, 1, 10)
+        GROUP BY date(published_at, '+05:30')
         ORDER BY date ASC
     """).fetchall()
 
     collected_over_time_rows = conn.execute("""
         SELECT
-            date(first_seen_at, 'localtime') AS date,
+            date(first_seen_at, '+05:30') AS date,
             COUNT(*) AS collected_count
         FROM reels
         WHERE first_seen_at IS NOT NULL
-        GROUP BY date(first_seen_at, 'localtime')
+        GROUP BY date(first_seen_at, '+05:30')
         ORDER BY date ASC
     """).fetchall()
 
@@ -951,14 +958,14 @@ def get_analytics_details(
     daily_trends = conn.execute(
         f"""
         SELECT
-            substr(published_at, 1, 10) AS date,
+            date(published_at, '+05:30') AS date,
             COUNT(*) AS reels_count,
             COALESCE(SUM(COALESCE(likes, 0)), 0) AS likes,
             COALESCE(SUM(COALESCE(comments, 0)), 0) AS comments,
             SUM(views) AS views
         FROM reels
         {pub_where}
-        GROUP BY substr(published_at, 1, 10)
+        GROUP BY date(published_at, '+05:30')
         ORDER BY date ASC
         """,
         params,
@@ -967,15 +974,15 @@ def get_analytics_details(
     weekly_trends = conn.execute(
         f"""
         SELECT
-            strftime('%Y-W%W', substr(published_at, 1, 10)) AS week,
-            MIN(substr(published_at, 1, 10)) AS week_start,
+            strftime('%Y-W%W', date(published_at, '+05:30')) AS week,
+            MIN(date(published_at, '+05:30')) AS week_start,
             COUNT(*) AS reels_count,
             COALESCE(SUM(COALESCE(likes, 0)), 0) AS likes,
             COALESCE(SUM(COALESCE(comments, 0)), 0) AS comments,
             SUM(views) AS views
         FROM reels
         {pub_where}
-        GROUP BY strftime('%Y-W%W', substr(published_at, 1, 10))
+        GROUP BY strftime('%Y-W%W', date(published_at, '+05:30'))
         ORDER BY week ASC
         """,
         params,

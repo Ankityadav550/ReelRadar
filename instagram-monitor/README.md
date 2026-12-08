@@ -15,6 +15,7 @@ ReelRadar is a full-stack Instagram Reel monitoring and analytics system built w
 - [Application Workflow](#application-workflow)
 - [API Documentation](#api-documentation)
 - [Database Documentation](#database-documentation)
+- [Timezone and Date Handling](#timezone-and-date-handling)
 - [Google Sheets Integration](#google-sheets-integration)
 - [Security and Limitations](#security-and-limitations)
 - [Testing and Troubleshooting](#testing-and-troubleshooting)
@@ -500,7 +501,7 @@ Representative sync response:
 
 SQLite file: `instagram_monitor.db`.
 
-The application initializes tables at startup and uses lightweight schema checks to add newer account columns.
+The application initializes tables at startup and uses lightweight schema checks to add newer account columns. Reel publication timestamps are stored as originally collected (Instaloader's `post.date_utc.isoformat()`); date filtering does not rewrite these values.
 
 | Table | Purpose |
 |---|---|
@@ -534,6 +535,12 @@ The application initializes tables at startup and uses lightweight schema checks
 
 `integration_logs` stores integration events. `monitoring_meta` stores key/value metadata including next scheduled collection and Google Sheets sync status.
 
+## Timezone and Date Handling
+
+The application uses `Asia/Kolkata` as its calendar and display timezone. Collection timestamps remain unchanged in SQLite. For date filtering and analytics, SQLite interprets timestamp values as UTC (including legacy naive UTC values) and applies the IST offset before extracting the calendar date. Thus a Reel at `2026-12-08T18:30:00Z` is on `2026-12-09` in IST.
+
+The frontend parses stored timestamps as UTC when they do not carry an offset, then explicitly formats date and time labels in `Asia/Kolkata`. Google Sheets keeps the original `published_at` value and adds `published_at_ist` as a consistent human-readable IST display value.
+
 ## Google Sheets Integration
 
 ### Authentication
@@ -550,9 +557,9 @@ ReelRadar uses a Google service-account JSON key and the OAuth scope `https://ww
 
 The integration creates the worksheet automatically if missing and maintains these columns:
 
-`username`, `shortcode`, `reel_url`, `caption`, `published_at`, `views`, `likes`, `comments`, `video_url`, `Video Link`, `thumbnail_url`, `first_seen_at`, `last_checked_at`
+`username`, `shortcode`, `reel_url`, `caption`, `published_at`, `published_at_ist`, `views`, `likes`, `comments`, `video_url`, `Video Link`, `thumbnail_url`, `first_seen_at`, `last_checked_at`
 
-The `Video Link` column is automatically positioned immediately after `video_url`. Existing unrelated worksheet columns are preserved.
+`published_at` retains the source timestamp, while `published_at_ist` provides a display value in `Asia/Kolkata`. The `Video Link` column is automatically positioned immediately after `video_url`. Existing unrelated worksheet columns are preserved.
 
 ### Sync Behavior
 
@@ -602,7 +609,13 @@ The API maps configuration, permission, quota, API, and connection failures to c
 
 ### Available Verification
 
-The repository does not contain a pytest suite or formal unit-test runner. Two standalone scripts are included:
+Run the focused timezone/filter tests with the standard-library `unittest` runner:
+
+```powershell
+python -m unittest test_timezone
+```
+
+Two additional standalone diagnostic scripts are included:
 
 ```powershell
 python test_database.py

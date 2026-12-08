@@ -2,8 +2,9 @@ import json
 import os
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+from zoneinfo import ZoneInfo
 
 import gspread
 import pandas as pd
@@ -45,6 +46,8 @@ SQLITE_REEL_COLUMNS = [
 ]
 
 VIDEO_LINK_COLUMN = "Video Link"
+PUBLISHED_AT_IST_COLUMN = "published_at_ist"
+IST_TIMEZONE = ZoneInfo("Asia/Kolkata")
 
 REEL_COLUMNS = [
     "username",
@@ -52,6 +55,7 @@ REEL_COLUMNS = [
     "reel_url",
     "caption",
     "published_at",
+    PUBLISHED_AT_IST_COLUMN,
     "views",
     "likes",
     "comments",
@@ -379,6 +383,26 @@ def _format_cell_value(col: str, val: Any) -> Any:
     return text
 
 
+def _format_published_at_ist(value: Any) -> str:
+    if value is None or pd.isna(value):
+        return ""
+    raw_value = str(value).strip()
+    if not raw_value:
+        return ""
+
+    normalized = (
+        raw_value.replace(" ", "T", 1)
+        if " " in raw_value and "T" not in raw_value
+        else raw_value
+    )
+    if normalized.endswith(("Z", "z")):
+        normalized = normalized[:-1] + "+00:00"
+    published_at = datetime.fromisoformat(normalized)
+    if published_at.tzinfo is None:
+        published_at = published_at.replace(tzinfo=timezone.utc)
+    return published_at.astimezone(IST_TIMEZONE).strftime("%Y-%m-%d %I:%M %p IST")
+
+
 def _build_video_link_formula(
     row_number: int,
     record: Dict[str, Any],
@@ -467,6 +491,8 @@ def _cell_value_for_sheet(
 ) -> Any:
     if col_name == VIDEO_LINK_COLUMN:
         return _build_video_link_formula(row_number, record, headers)
+    if col_name == PUBLISHED_AT_IST_COLUMN:
+        return _format_published_at_ist(record.get("published_at"))
     if col_name in SQLITE_REEL_COLUMNS:
         return _format_cell_value(col_name, record.get(col_name))
     return ""

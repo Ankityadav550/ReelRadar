@@ -25,14 +25,19 @@ export function formatCompactNumber(value: number | null | undefined): string {
   return value.toString();
 }
 
+const APP_TIMEZONE = "Asia/Kolkata";
+
+function parseIsoTimestamp(isoString: string): Date {
+  const normalized = isoString.includes(" ") && !isoString.includes("T")
+    ? isoString.replace(" ", "T")
+    : isoString;
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized);
+  return new Date(hasTimezone ? normalized : `${normalized}Z`);
+}
+
 export function formatDateTime(isoString: string | null | undefined): string {
   if (!isoString) return "Never";
-  // SQLite CURRENT_TIMESTAMP is 'YYYY-MM-DD HH:MM:SS' in UTC
-  const normalized =
-    isoString.includes(" ") && !isoString.includes("T") && !isoString.endsWith("Z")
-      ? `${isoString.replace(" ", "T")}Z`
-      : isoString;
-  const parsed = new Date(normalized);
+  const parsed = parseIsoTimestamp(isoString);
   if (Number.isNaN(parsed.getTime())) return isoString;
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
@@ -40,17 +45,19 @@ export function formatDateTime(isoString: string | null | undefined): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: APP_TIMEZONE,
   }).format(parsed);
 }
 
 export function formatShortDate(isoString: string | null | undefined): string {
   if (!isoString) return "Unknown";
-  const parsed = new Date(isoString);
+  const parsed = parseIsoTimestamp(isoString);
   if (Number.isNaN(parsed.getTime())) return isoString.slice(0, 10);
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: APP_TIMEZONE,
   }).format(parsed);
 }
 
