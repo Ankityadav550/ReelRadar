@@ -19,7 +19,6 @@ ReelRadar is a full-stack Instagram Reel monitoring and analytics system built w
 - [Security and Limitations](#security-and-limitations)
 - [Testing and Troubleshooting](#testing-and-troubleshooting)
 - [Future Enhancements](#future-enhancements)
-- [Internship Presentation Details](#internship-presentation-details)
 
 ## Project Context
 
@@ -660,21 +659,3 @@ These are proposed improvements, not implemented features:
 - Add a formal n8n integration route based on the existing standalone script.
 - Add stronger secret validation and an administrative configuration screen.
 
-## Internship Presentation Details
-
-### Project Screenshots
-
-Add presentation screenshots below without personal credentials or private data:
-
-| Screen | Screenshot |
-|---|---|
-| Dashboard overview | **[Add screenshot]** |
-| Instagram accounts | **[Add screenshot]** |
-| Reel library/details | **[Add screenshot]** |
-| Custom search | **[Add screenshot]** |
-| Analytics | **[Add screenshot]** |
-| Google Sheets integration | **[Add screenshot]** |
-
-### Presentation Summary
-
-ReelRadar demonstrates a complete local monitoring workflow: public Instagram metadata collection, resilient background job processing, SQLite persistence, FastAPI API design, React dashboard presentation, analytics, search, CSV export, and Google Sheets synchronization using service-account authentication.
